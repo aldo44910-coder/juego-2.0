@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Mi Juego de Bloques VR</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    #instrucciones {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.85);
+      color: white;
+      padding: 15px;
+      font-family: Arial, sans-serif;
+      border-radius: 8px;
+      z-index: 10;
+      max-width: 300px;
+      border: 1px solid #dcfd8b;
+    }
+    h3 { margin-top: 0; color: #dcfd8b; }
+    ul { padding-left: 20px; margin-bottom: 0; }
+    li { margin-bottom: 5px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div id="instrucciones">
+    <h3>Bloques VR</h3>
+    <ul>
+      <li><strong>Mover cámara:</strong> Clic derecho sostenido + mover mouse.</li>
+      <li><strong>Mover personaje:</strong> Teclas W, A, S, D.</li>
+      <li><strong>Mover Bloques:</strong> Haz clic izquierdo sostenido sobre un bloque y arrastra con el mouse para moverlo.</li>
+    </ul>
+  </div>
+
+  <script>
+    AFRAME.registerComponent('desktop-drag', {
+      init: function () {
+        var el = this.el;
+        var camera = document.querySelector('[camera]');
+        var isDragging = false;
+
+        el.addEventListener('mousedown', function (evt) {
+          isDragging = true;
+          var camPos = camera.object3D.position;
+          var elPos = el.object3D.position;
+          this.dist = camPos.distanceTo(elPos);
+        }.bind(this));
+
+        window.addEventListener('mouseup', function () {
+          isDragging = false;
+        });
+
+        window.addEventListener('mousemove', function (evt) {
+          if (!isDragging) return;
+          var mouse = new THREE.Vector2(
+            (evt.clientX / window.innerWidth) * 2 - 1,
+            -(evt.clientY / window.innerHeight) * 2 + 1
+          );
+          var raycaster = new THREE.Raycaster();
+          raycaster.setFromCamera(mouse, camera.components.camera.camera);
+          var targetPosition = new THREE.Vector3();
+          raycaster.ray.at(this.dist, targetPosition);
+          el.setAttribute('position', {x: targetPosition.x, y: Math.max(0.6, targetPosition.y), z: targetPosition.z});
+        }.bind(this));
+      }
+    });
+  </script>
+
+  <a-scene obb-collider="showColliders: false" background="color: #12131c">
+    <a-entity light="type: ambient; color: #888"></a-entity>
+    <a-entity light="type: directional; color: #fff; intensity: 0.6" position="-1 4 2"></a-entity>
+
+    <a-entity id="rig" position="0 0 0.5">
+      <a-camera camera look-controls wasd-controls position="0 1.3 0">
+        <a-cursor color="#ff823a" scale="0.8 0.8 0.8" raycaster="objects: .grabbable"></a-cursor>
+      </a-camera>
+    </a-entity>
+
+    <a-entity id="leftHand" hand-tracking-grab-controls="hand: left;"></a-entity>
+    <a-entity id="rightHand" hand-tracking-grab-controls="hand: right;"></a-entity>
+
+    <a-plane position="0 0 0" rotation="-90 0 0" width="10" height="10" color="#161233"></a-plane>
+    <a-box id="mesa" position="0 0.6 -0.5" scale="1.5 0.6 1" color="#8b5a2b" material="roughness: 0.8"></a-box>
+
+    <a-box class="grabbable" grabbable desktop-drag position="-0.3 1.0 -0.5" scale="0.15 0.15 0.15" color="#ff823a"></a-box>
+    <a-box class="grabbable" grabbable desktop-drag position="0 1.0 -0.5" scale="0.15 0.15 0.15" color="#bc84ee"></a-box>
+    <a-box class="grabbable" grabbable desktop-drag position="0.3 1.0 -0.5" scale="0.15 0.15 0.15" color="#dcfd8b"></a-box>
+  </a-scene>
+</body>
+</html>
